@@ -1,0 +1,11 @@
+bin/
+build/bin/
+.task/
+frontend/node_modules/
+frontend/dist/
+*.db*
+*.log
+*.exe
+.claude/settings.local.json
+*.syso
+*.msi

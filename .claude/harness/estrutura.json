@@ -1,0 +1,111 @@
+{
+  "versao": 1,
+  "descricao": "Estrutura travada do projeto. Fonte de verdade das guardas e da verificação. Espelhada em docs/estrutura.md. Só o usuário altera (com ADR). `documentos`: o Claude edita sem tarefa ativa, mas só com ordem explícita do usuário (CLAUDE.md §3.1).",
+  "protegidos": [
+    ".claude/**",
+    "frontend/bindings/**",
+    "go.sum",
+    "frontend/package-lock.json"
+  ],
+  "documentos": [
+    "CLAUDE.md",
+    "README.md",
+    "LICENSE",
+    "docs/**"
+  ],
+  "ignorar": [
+    ".git/**",
+    "**/node_modules/**",
+    "frontend/dist/**",
+    "bin/**",
+    "build/bin/**",
+    ".task/**",
+    "**/*.db",
+    "**/*.db-shm",
+    "**/*.db-wal",
+    "**/*.log",
+    "**/*.exe",
+    ".idea/**",
+    ".vscode/**",
+    ".claude/settings.local.json",
+    "**/.DS_Store"
+  ],
+  "permitidos": [
+    "CLAUDE.md",
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+    ".claude/**",
+    "docs/**",
+    "go.mod",
+    "go.sum",
+    "Taskfile.yml",
+    "main.go",
+    "tray.go",
+    ".github/workflows/*.yml",
+    "build/**",
+    "internal/clock/*.go",
+    "internal/domain/*.go",
+    "internal/tracker/*.go",
+    "internal/storage/*.go",
+    "internal/storage/migrations/*.sql",
+    "internal/idle/*.go",
+    "internal/desktop/*.go",
+    "frontend/index.html",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/tsconfig*.json",
+    "frontend/vite.config.ts",
+    "frontend/public/**",
+    "frontend/bindings/**",
+    "frontend/src/main.tsx",
+    "frontend/src/App.tsx",
+    "frontend/src/App.test.tsx",
+    "frontend/src/styles.css",
+    "frontend/src/vite-env.d.ts",
+    "frontend/src/test/setup.ts",
+    "frontend/src/api/*.ts",
+    "frontend/src/lib/*.ts",
+    "frontend/src/hooks/*.{ts,tsx}",
+    "frontend/src/components/*.tsx"
+  ],
+  "dependencias": {
+    "go": [
+      "github.com/wailsapp/wails/v3",
+      "modernc.org/sqlite",
+      "golang.org/x/sys"
+    ],
+    "npm": [
+      "react",
+      "react-dom",
+      "@wailsio/runtime",
+      "@types/react",
+      "@types/react-dom",
+      "@vitejs/plugin-react",
+      "typescript",
+      "vite",
+      "vitest",
+      "jsdom",
+      "@testing-library/react",
+      "@testing-library/dom",
+      "@testing-library/jest-dom",
+      "@testing-library/user-event"
+    ]
+  },
+  "arquitetura": {
+    "internal/clock": { "internos": [], "externos": [] },
+    "internal/domain": { "internos": [], "externos": [] },
+    "internal/tracker": { "internos": ["internal/domain", "internal/clock"], "externos": [] },
+    "internal/storage": { "internos": ["internal/domain"], "externos": ["modernc.org/sqlite"] },
+    "internal/idle": { "internos": ["internal/clock"], "externos": ["golang.org/x/sys/windows"] },
+    "internal/desktop": { "internos": ["internal/domain", "internal/tracker", "internal/clock"], "externos": [] }
+  },
+  "cobertura": {
+    "internal/clock": 80,
+    "internal/domain": 90,
+    "internal/tracker": 85,
+    "internal/storage": 75,
+    "internal/idle": 80,
+    "internal/desktop": 75
+  }
+}

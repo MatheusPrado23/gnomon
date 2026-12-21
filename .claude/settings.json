@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(node .claude/harness/tarefa.mjs status)",
+      "Bash(node .claude/harness/tarefa.mjs atual:*)",
+      "Bash(node .claude/harness/tarefa.mjs vermelho)",
+      "Bash(node .claude/harness/tarefa.mjs concluir:*)",
+      "Bash(node .claude/harness/verificar.mjs:*)",
+      "Bash(go test:*)",
+      "Bash(go vet:*)",
+      "Bash(go build:*)",
+      "Bash(go list:*)",
+      "Bash(go mod tidy)",
+      "Bash(gofmt -l:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm --prefix frontend test:*)",
+      "Bash(npm --prefix frontend run typecheck:*)",
+      "Bash(npx vitest:*)",
+      "Bash(wails3 generate bindings:*)"
+    ],
+    "deny": [
+      "Edit(/.claude/**)",
+      "Edit(/frontend/bindings/**)",
+      "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/harness/hooks/contexto-sessao.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/harness/hooks/guarda-edicao.mjs\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/harness/hooks/guarda-bash.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/harness/hooks/verificacao-final.mjs\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <!-- Gnomon: o relógio de sol (conceito B). Fonte do appicon.png e do windows/icon.ico. -->
+  <rect width="64" height="64" rx="14" fill="#087d73"/>
+  <rect x="9" y="45" width="46" height="5" rx="2.5" fill="#b9ddd5"/>
+  <path d="M10 45 A22 22 0 0 1 54 45 Z" fill="#f2f9f7"/>
+  <g stroke="#86c3b8" stroke-width="2.2" stroke-linecap="round">
+    <path d="M25.94 41.5 L16.41 36"/>
+    <path d="M28.5 38.94 L23 29.41"/>
+    <path d="M35.5 38.94 L41 29.41"/>
+    <path d="M38.06 41.5 L47.59 36"/>
+  </g>
+  <path d="M34 45 L29 45 L14.68 35 Z" fill="#135a50" fill-opacity="0.4"/>
+  <path d="M32 45 L32 20 L44 45 Z" fill="#135a50"/>
+</svg>
