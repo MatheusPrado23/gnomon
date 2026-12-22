@@ -1,6 +1,6 @@
 # T32 — Instalador MSI definitivo e publicação pelo GitHub Actions
 
-- **Status:** pendente
+- **Status:** verde
 - **Depende de:** T31
 - **TDD:** não
 - **Validação manual:** sim
@@ -78,8 +78,10 @@ O usuário confirma com `node .claude/harness/tarefa.mjs concluir --aprovado-por
 ## Fora de escopo
 
 - Assinatura de código, WiX v7, máquina Windows no GitHub Actions e a checagem do WebView2, que o `wixl` não suporta.
-- `LICENSE` e outros arquivos em `.github/` além dos workflows, como Dependabot e templates. Precisam de mudança no `estrutura.json` e de decisão do usuário.
+- Outros arquivos em `.github/` além dos workflows, como Dependabot e templates. Precisam de mudança no `estrutura.json` e de decisão do usuário.
 - Configurações do repositório no GitHub, que ficam com o usuário.
 - Código do app, Taskfiles, `build/windows/nsis/**`, `build/windows/msix/**`, iniciar com o Windows e a versão gravada nos arquivos do repositório.
 
 ## Registro
+- 2026-12-21 17:51 — iniciada (fase verde)
+- 2026-12-21 17:57 — verificação automática ok; aguardando validação manual do usuário

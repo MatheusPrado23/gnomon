@@ -11,6 +11,22 @@ App desktop Windows para cronometrar o tempo gasto em cards do Jira (Go + Wails 
 - **Resumo:** tempo por card em Hoje, Semana, Mês, Tudo ou num período personalizado. Um timer que passa da meia-noite é dividido entre os dois dias.
 - **Bandeja do sistema:** o ícone mostra o card e o tempo. O menu tem Pausar/Retomar, Finalizar, Abrir janela e Sair. Fechar a janela no **X** só a esconde e o timer continua. Para encerrar o app, use **Sair** na bandeja.
 
+## Instalar
+
+Baixe a versão mais nova em [Releases](https://github.com/MatheusPrado23/gnomon/releases). Cada versão traz dois arquivos com o mesmo app:
+
+| Arquivo | Quando usar |
+|---|---|
+| `gnomon-X.Y.Z.msi` | Recomendado. Instala só para o seu usuário, sem pedir administrador, em `%LocalAppData%\Programs\Gnomon`. Cria o atalho no Menu Iniciar e abre o app no fim. Use este se o antivírus bloquear o `.exe`. |
+| `gnomon-X.Y.Z.exe` | Roda direto, sem instalar. |
+
+- **Requisito:** Windows 10 ou 11 com o WebView2 Runtime, que já vem no Windows 11 e no 10 atualizado. O instalador não confere isso: sem o WebView2, o app abre sem janela.
+- **Atualizar:** rode o MSI da versão nova. Se o app estiver aberto, ele é fechado e o timer fica pausado. Não dá para instalar uma versão mais antiga por cima de uma mais nova.
+- **Desinstalar:** em Configurações → Aplicativos → Aplicativos instalados. Os dados em `%APPDATA%\Gnomon` continuam lá.
+- **Use a mesma versão no `.exe` e no MSI.** Uma versão nova pode atualizar o banco, e aí uma mais antiga se recusa a abri-lo.
+- **Os arquivos não são assinados,** então o Windows pode avisar na primeira execução. Para conferir que vieram deste repositório, rode `gh attestation verify gnomon-X.Y.Z.msi --repo MatheusPrado23/gnomon` ou compare o SHA-256 com o `SHA256SUMS.txt`.
+- **Quem usava o Apontador:** o MSI do Gnomon substitui o MSI de teste "Apontador", e os dados migram sozinhos (veja [Onde ficam os dados](#onde-ficam-os-dados)). Se você instalou o "Gnomon (teste)", desinstale-o antes.
+
 ## Pré-requisitos
 
 | Ferramenta | Versão | Para quê |
@@ -80,6 +96,24 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -trimpath -bui
 - **Feche o app antes de gerar de novo:** o Windows trava o `.exe` em uso, e o app só permite uma instância aberta. Abrir o novo com o antigo rodando só traz a janela antiga para frente.
 - **Não suja o git:** `frontend/dist/` e `*.exe` estão no `.gitignore`.
 
+## Publicar uma versão
+
+O GitHub Actions gera as versões numa máquina Linux, a partir de uma tag (`.github/workflows/release.yml`). Não precisa de tarefa nem de mudar a versão nos arquivos: os `0.1.0` de `build/config.yml`, `build/windows/info.json` e do manifesto valem só para os builds locais.
+
+1. Com a `main` atualizada e o CI verde, crie e envie a tag:
+
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+   A tag precisa estar no formato `vX.Y.Z`, com X e Y até 255 e Z até 65535, que são os limites da versão de um MSI.
+2. O workflow roda a verificação completa e gera o `.exe`, com ícone e versão, e o `.msi`. Depois atesta a procedência dos dois e cria uma Release em **rascunho** com eles e o `SHA256SUMS.txt`. Acompanhe na aba Actions do GitHub.
+3. Baixe o MSI do rascunho e teste numa máquina em que o antivírus bloqueava o `.exe`. O antivírus avalia cada build de novo, então uma versão aprovada não garante a próxima.
+4. Se tudo estiver certo, publique a Release no GitHub. Se não, apague o rascunho na página de Releases e a tag (`git push origin :refs/tags/v0.2.0` e `git tag -d v0.2.0`), corrija e gere de novo.
+
+O MSI é definido em `build/windows/msi/gnomon.wxs`, que traz no cabeçalho o comando do `wixl` para gerá-lo localmente. O `UpgradeCode` desse arquivo nunca muda, porque é ele que faz cada versão atualizar a anterior. As decisões e os limites do `wixl` estão no [ADR-0011](docs/adr/0011-instalador-msi-wixl-github-actions.md).
+
 ## Onde ficam os dados
 
 | O quê | Caminho |
@@ -132,3 +166,7 @@ Só o usuário roda `concluir --aprovado-por-humano`, nas tarefas com validaçã
 - Arquitetura e regras de negócio (RN-01 a RN-13): [docs/arquitetura.md](docs/arquitetura.md)
 - Decisões (ADRs): [docs/adr/](docs/adr/)
 - Estrutura travada e dependências permitidas: [docs/estrutura.md](docs/estrutura.md)
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

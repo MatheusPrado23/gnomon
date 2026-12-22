@@ -25,6 +25,8 @@
     "**/*.db-wal",
     "**/*.log",
     "**/*.exe",
+    "**/*.msi",
+    "**/*.syso",
     ".idea/**",
     ".vscode/**",
     ".claude/settings.local.json",

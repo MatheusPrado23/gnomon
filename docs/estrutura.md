@@ -9,8 +9,10 @@ Marcas: **[protegido]** só o usuário edita. **[com ordem]** o Claude edita sem
 apontador/
 ├── CLAUDE.md                     # regras para o Claude Code               [com ordem]
 ├── README.md                     # como usar/rodar                         [com ordem]
+├── LICENSE                       # licença MIT                             [com ordem]
 ├── .gitignore
 ├── .claude/                      # harness: settings, hooks, CLI, testes   [protegido]
+├── .github/workflows/*.yml       # CI e publicação de versões (T32)
 ├── docs/                         # arquitetura, ADRs, estrutura, tarefas   [com ordem]
 ├── go.mod
 ├── go.sum                        # gerado pelo go                          [protegido]
@@ -18,6 +20,7 @@ apontador/
 ├── main.go                       # composição + Wails v3
 ├── tray.go                       # bandeja do sistema (T19)
 ├── build/**                      # gerado pelo wails3 init (ícones, manifestos, Taskfiles por SO)
+├── build/windows/msi/gnomon.wxs  # definição do instalador MSI, lida pelo wixl (T32)
 ├── internal/
 │   ├── clock/*.go
 │   ├── domain/*.go
@@ -47,7 +50,7 @@ apontador/
         └── components/*.tsx
 ```
 
-Ignorados (não contam na estrutura e não podem ser editados à mão): `.git/`, `node_modules/`, `frontend/dist/`, `bin/`, `build/bin/`, `.task/`, `*.db*`, `*.log`, `*.exe`, `.idea/`, `.vscode/`, `.claude/settings.local.json`.
+Ignorados (não contam na estrutura e não podem ser editados à mão): `.git/`, `node_modules/`, `frontend/dist/`, `bin/`, `build/bin/`, `.task/`, `*.db*`, `*.log`, `*.exe`, `*.msi`, `*.syso`, `.idea/`, `.vscode/`, `.claude/settings.local.json`.
 
 ## Pacotes Go fixos
 

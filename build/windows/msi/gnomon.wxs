@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Instalador MSI do Gnomon (T32). O esquema é o do WiX v3, que o wixl (msitools) lê.
+  É gerado pelo .github/workflows/release.yml:
+
+    wixl -a x64 -D Version=X.Y.Z -D ExePath=<gnomon.exe> -D IconPath=<icon.ico> \
+         -o gnomon-X.Y.Z.msi build/windows/msi/gnomon.wxs
+
+  - Instala por usuário em %LocalAppData%\Programs\Gnomon e não pede administrador.
+  - O UpgradeCode é fixo para sempre. É o mesmo do MSI de teste da T30 (o "Apontador"),
+    então quem instalou aquele teste recebe o Gnomon por cima. Trocar este valor faz duas
+    versões ficarem instaladas lado a lado.
+  - O MSI de teste da T31, "Gnomon (teste)", tem outro UpgradeCode e instala na mesma
+    pasta: desinstale-o antes. Uma segunda regra <Upgrade> ao lado do <MajorUpgrade>
+    corrompe a tabela Upgrade no wixl 0.106 (o Windows Installer não consegue lê-la).
+  - Os dados do usuário (%APPDATA%\Gnomon) não são tocados, nem na desinstalação.
+  - O wixl não tem condição de instalação: a falta do WebView2 não é checada aqui.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="Gnomon"
+           Manufacturer="Gnomon"
+           Version="$(var.Version)"
+           Language="1046"
+           Codepage="1252"
+           UpgradeCode="C5A9B5BD-070C-4FD0-8686-758B4B31A81F">
+
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perUser"
+             Languages="1046"
+             SummaryCodepage="1252"
+             Manufacturer="Gnomon"
+             Description="Gnomon $(var.Version)"
+             Comments="Cronômetro de tempo para cards do Jira" />
+
+    <Media Id="1" Cabinet="gnomon.cab" EmbedCab="yes" />
+
+    <MajorUpgrade AllowDowngrades="no"
+                  AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="Uma versão mais nova do Gnomon já está instalada." />
+
+    <Icon Id="GnomonIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="GnomonIcon.ico" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsDir" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="Gnomon">
+            <Component Id="MainExecutable" Guid="004A325E-1CDE-46CF-A894-7B5A14B53DB2">
+              <File Id="GnomonExe" Name="gnomon.exe" Source="$(var.ExePath)" />
+              <RegistryValue Root="HKCU" Key="Software\Gnomon\Instalador"
+                             Name="Executavel" Type="integer" Value="1" KeyPath="yes" />
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenuShortcut" Guid="24ADEC99-B9EF-4F67-AEF1-8B99CFB2F8F6">
+          <Shortcut Id="GnomonShortcut"
+                    Name="Gnomon"
+                    Description="Cronômetro de tempo para cards do Jira"
+                    Target="[INSTALLFOLDER]gnomon.exe"
+                    WorkingDirectory="INSTALLFOLDER" />
+          <RegistryValue Root="HKCU" Key="Software\Gnomon\Instalador"
+                         Name="AtalhoMenuIniciar" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="MainFeature" Title="Gnomon" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- Abre o Gnomon ao fim de uma instalação nova ou de uma atualização; não na remoção. -->
+    <CustomAction Id="AbrirGnomon" FileKey="GnomonExe" ExeCommand="" Return="asyncNoWait" Impersonate="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="AbrirGnomon" After="InstallFinalize">NOT Installed AND NOT REMOVE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

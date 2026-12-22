@@ -1,0 +1,193 @@
+# Publica uma versão do Gnomon (T32). Numa tag vX.Y.Z:
+#   1. "gerar" (só leitura): valida a tag, roda a verificação completa do harness e gera o
+#      gnomon-X.Y.Z.exe (ícone e versão no recurso do Windows) e o gnomon-X.Y.Z.msi (wixl);
+#   2. "publicar" (escrita): atesta a procedência dos dois e cria uma Release em rascunho com
+#      eles e os hashes.
+# A versão vem só da tag: ela é gravada em cópias de info.json e do manifesto que existem
+# só no runner. Os arquivos do repositório não mudam.
+# A imagem ubuntu-26.04 traz o wixl 0.106, o mesmo do ensaio local (a 24.04 traz o 0.103).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    name: Verificar e gerar
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - name: Validar a tag
+        id: versao
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::A tag \"$TAG\" não está no formato vX.Y.Z."
+            exit 1
+          fi
+          maior=${BASH_REMATCH[1]} menor=${BASH_REMATCH[2]} build=${BASH_REMATCH[3]}
+          if (( maior > 255 || menor > 255 || build > 65535 )); then
+            echo "::error::A versão de um MSI vai no máximo até 255.255.65535, e a tag é \"$TAG\"."
+            exit 1
+          fi
+          echo "versao=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dependências do frontend
+        run: npm ci --prefix frontend
+
+      - name: Verificação completa (harness)
+        run: node .claude/harness/verificar.mjs
+
+      - name: Ferramentas de empacotamento (wixl e wails3)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wixl
+          # O wails3 só gera o .syso. Sem CGO ele não depende da WebKitGTK.
+          wails=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
+          CGO_ENABLED=0 go install "github.com/wailsapp/wails/v3/cmd/wails3@$wails"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          wixl --version
+
+      - name: Recursos do Windows com a versão da tag
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/recursos"
+          mkdir -p "$dir"
+          node -e '
+            const fs = require("fs");
+            const [origem, destino, versao] = process.argv.slice(1);
+            const info = JSON.parse(fs.readFileSync(origem, "utf8"));
+            info.fixed.file_version = versao;
+            info.fixed.product_version = versao;
+            for (const lingua of Object.values(info.info)) {
+              lingua.FileVersion = versao;
+              lingua.ProductVersion = versao;
+            }
+            fs.writeFileSync(destino, JSON.stringify(info, null, "\t") + "\n");
+          ' build/windows/info.json "$dir/info.json" "$VERSAO"
+          sed -E "s/(<assemblyIdentity type=\"win32\" name=\"dev\.gnomon\.app\" version=\")[^\"]*/\1$VERSAO/" \
+            build/windows/wails.exe.manifest > "$dir/wails.exe.manifest"
+          grep -q "name=\"dev.gnomon.app\" version=\"$VERSAO\"" "$dir/wails.exe.manifest"
+
+      - name: Gerar o executável
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dist"
+          npm --prefix frontend run build
+          # O Go só embute o .syso que está na pasta do pacote; ele sai mesmo se o build falhar.
+          trap 'rm -f wails_windows_amd64.syso' EXIT
+          wails3 generate syso -arch amd64 \
+            -icon build/windows/icon.ico \
+            -manifest "$RUNNER_TEMP/recursos/wails.exe.manifest" \
+            -info "$RUNNER_TEMP/recursos/info.json" \
+            -out wails_windows_amd64.syso
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -trimpath -buildvcs=false \
+            -ldflags="-w -s -H windowsgui" -o "$RUNNER_TEMP/dist/gnomon-$VERSAO.exe" .
+
+      - name: Montar o MSI e os hashes
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -euo pipefail
+          wixl -a x64 \
+            -D Version="$VERSAO" \
+            -D ExePath="$RUNNER_TEMP/dist/gnomon-$VERSAO.exe" \
+            -D IconPath="$GITHUB_WORKSPACE/build/windows/icon.ico" \
+            -o "$RUNNER_TEMP/dist/gnomon-$VERSAO.msi" \
+            build/windows/msi/gnomon.wxs
+          cd "$RUNNER_TEMP/dist"
+          sha256sum "gnomon-$VERSAO.msi" "gnomon-$VERSAO.exe" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gnomon-${{ steps.versao.outputs.versao }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    name: Atestar e publicar (rascunho)
+    needs: gerar
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write     # criar a Release
+      id-token: write     # atestado de procedência
+      attestations: write # atestado de procedência
+    env:
+      VERSAO: ${{ needs.gerar.outputs.versao }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gnomon-${{ needs.gerar.outputs.versao }}
+          path: dist
+
+      - name: Conferir os hashes
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Atestado de procedência
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/gnomon-${{ needs.gerar.outputs.versao }}.msi
+            dist/gnomon-${{ needs.gerar.outputs.versao }}.exe
+
+      - name: Release em rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          notas="$RUNNER_TEMP/notas.md"
+          cat > "$notas" <<EOF
+          ## Gnomon $VERSAO
+
+          | Arquivo | Para quê |
+          |---|---|
+          | \`gnomon-$VERSAO.msi\` | Instalador, recomendado. Instala só para o seu usuário, sem pedir administrador, cria o atalho no Menu Iniciar e atualiza a versão anterior por cima. Use este nas máquinas em que o antivírus bloqueia o \`.exe\`. |
+          | \`gnomon-$VERSAO.exe\` | Executável avulso, que roda sem instalar. |
+          | \`SHA256SUMS.txt\` | Hashes SHA-256 dos dois arquivos. |
+
+          Requer Windows 10 ou 11 com o Microsoft Edge WebView2 Runtime, que já vem no Windows 11 e no Windows 10 atualizado.
+
+          Os arquivos **não são assinados** digitalmente. Para conferir que vieram deste repositório e deste build (vale também para o \`.exe\`):
+
+              gh attestation verify gnomon-$VERSAO.msi --repo $REPO
+          EOF
+          gh release create "$TAG" --repo "$REPO" --draft --verify-tag \
+            --title "Gnomon $VERSAO" --notes-file "$notas" \
+            "dist/gnomon-$VERSAO.msi" "dist/gnomon-$VERSAO.exe" dist/SHA256SUMS.txt

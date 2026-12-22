@@ -34,6 +34,7 @@ App desktop Windows para cronometrar o tempo gasto em cards do Jira. Sem rede no
 | [0008](adr/0008-camadas-e-isolamento-do-wails.md) | Camadas internas; Wails só em `package main` |
 | [0009](adr/0009-harness-tarefas-travadas-tdd.md) | Harness: tarefas travadas, TDD em fases, hooks |
 | [0010](adr/0010-documentos-com-ordem-do-usuario.md) | Documentos e tarefas editáveis pelo Claude com ordem do usuário |
+| [0011](adr/0011-instalador-msi-wixl-github-actions.md) | `.exe` e `.msi` em cada versão; MSI pelo `wixl` no GitHub Actions |
 
 ## 3. Camadas e regra de dependência
 
